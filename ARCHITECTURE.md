@@ -53,6 +53,18 @@ source language) and the last audio file (keyed by English text, voice and
 speed). Changing only the voice reuses the translation; speaking the same
 thing again replays the file.
 
+## Translation requests
+
+Google Translate takes at most 5000 characters per request and limits how
+fast requests arrive. `translate.py` cuts the text into pieces of at most
+4500 characters (`split_for_translation`), keeping line breaks. Pieces are sent
+at least `MIN_GAP_S` apart. When Google answers "too many requests", the piece
+is tried again after each wait in `RETRY_WAITS_S`; while waiting, a
+`progress` callback puts a message on the status line, and the wait is
+broken into short steps so **Stop** or a newer request ends it at once. When
+the retries run out, the person gets `RATE_LIMIT_MESSAGE`, which says what
+happened instead of blaming the connection.
+
 ## Voices and synthesis
 
 Both kinds of voice end in an audio file that the same player opens, so

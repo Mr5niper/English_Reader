@@ -83,6 +83,15 @@ Changes are saved straight away.
   Windows-1252 or UTF-16) load correctly with **Open file...**; a file dropped
   onto the window is read as UTF-8.
 
+## If translation says Google is limiting requests
+
+Google Translate allows only a few requests a second and a daily total, and
+it can limit a whole network at once. English Reader spaces out its requests
+and retries on its own, and the status line says "Google Translate asked us
+to slow down" while it waits. If it gives up, wait a few minutes and press
+**Speak** again. Longer text needs more requests than shorter text. If the
+text is already English, untick **Translate to English**.
+
 ## If something goes wrong
 
 The status line shows the problem in red. The README has a table of the
