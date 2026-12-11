@@ -5,6 +5,7 @@ English and reads it aloud. The window is drawn with WebView2, which already
 ships with Windows, so the whole program is one executable.
 
 - **Version**: 1.0.0.0
+- **License**: MIT
 - **OS**: Windows 10 or 11 (WebView2 runtime required, see below)
 - **Python**: exactly **3.13.12** (only to build it)
 
@@ -13,8 +14,9 @@ ships with Windows, so the whole program is one executable.
 ## Features
 
 * Translates text from 37 languages, or detects the language on its own, into
-  English. Line breaks and paragraphs are kept. Long text is sent in pieces,
-  spaced out and retried if Google asks it to slow down.
+  English. Line breaks and paragraphs are kept. It uses free translation
+  services (Microsoft, then Google) and, in Automatic mode, whichever works
+  on your network. Long text is sent in pieces, spaced out.
 * Reads the English aloud with a voice you choose:
   * **Neural (online)**: Microsoft Edge's neural English voices, in several
     accents (US, UK, Australian, Canadian, Irish, Indian and others). Best
@@ -52,7 +54,8 @@ ships with Windows, so the whole program is one executable.
 
 ## Privacy: what leaves the PC
 
-* **Translation** sends the text to Google Translate.
+* **Translation** sends the text to Microsoft's or Google's translation
+  service, depending on **Settings > Translation service**.
 * **Neural (online) voices** send the English text to Microsoft's online
   read-aloud service.
 * **Windows (offline) voices** keep everything on the PC.
@@ -60,9 +63,10 @@ ships with Windows, so the whole program is one executable.
 For text that must not leave the PC, turn off **Translate to English** and
 choose a **Windows (offline)** voice. Nothing is then sent anywhere.
 
-Both online services are reached through unofficial routes (the `edge-tts`
-and `deep-translator` libraries), so they can change or stop working without
-notice. The Windows voices do not depend on them.
+The online voices and the translation services are reached through unofficial
+routes (the `edge-tts` and `deep-translator` libraries and the public
+endpoints behind Microsoft Edge and Google Translate), so they can change or
+stop working, or refuse a whole network, without notice. The Windows voices do not depend on them.
 
 ---
 
@@ -121,6 +125,7 @@ and is already present on most Windows 10 PCs. If it is missing, install the
 | Setting | What it does |
 |---------|--------------|
 | Theme | Match Windows, Light or Dark. Also on the **Theme** button in the top bar. |
+| Translation service | Automatic (default) tries Microsoft, then Google, and uses whichever works; the one that worked last is tried first for the rest of that session. Microsoft or Google makes it use only that one. |
 | Proxy | A proxy address such as `http://proxy.example.com:8080`, used for translation and for the online voices. Leave empty if you do not use one. |
 | Use a Windows voice if an online voice cannot be reached | On by default. |
 | Refresh voice list | Asks the online service for its current voices and looks again at the Windows voices. |
@@ -132,8 +137,8 @@ remembered too.
 
 | Message or problem | What to do |
 |--------------------|------------|
-| "Google Translate is limiting requests from this network right now." | Google allows only a few translation requests per second and a daily total, and it can limit a whole network at once. The program already spaces its requests and retries three times (after 3, 8 and 20 seconds), showing "Google Translate asked us to slow down" while it waits. If it still gives up, wait a few minutes and try again. Shorter text uses fewer requests. |
-| "Translation failed." | Translation needs the internet. Check the connection, set a proxy in Settings if your network needs one, or turn off **Translate to English** if the text is already English. |
+| "The translation services are refusing requests from this network right now." | Every service refused: a network where many people use these services can be limited as a whole. The program already tries each service, and retries three times (after 3, 8 and 20 seconds, with "The translation services asked us to slow down" on the status line). Wait a few minutes, try another network, or turn off **Translate to English** if the text is already English. The message ends with each service's own reason. |
+| "Could not reach a translation service." | Check the internet connection, set a proxy in Settings if your network needs one, or turn off **Translate to English** if the text is already English. The message ends with each service's own reason. |
 | "Could not get audio from the online voice service." | Same causes. Pick a **Windows (offline)** voice, or leave the fallback setting on. |
 | No **Windows (offline)** voices in the list | Windows has no English voice installed, or PowerShell is blocked on this PC. Add one in Windows Settings > Time & language > Speech. |
 | "The audio engine could not start" | The PC has no usable audio output device. |

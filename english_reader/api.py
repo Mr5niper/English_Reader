@@ -153,6 +153,8 @@ class Api:
             "settings": s,
             "languages": [{"code": c, "name": n}
                           for c, n in translate_mod.LANGUAGES],
+            "services": [{"code": c, "name": n}
+                         for c, n in translate_mod.SERVICES],
             "max_chars": config.MAX_CHARS,
             "speed_min": config.SPEED_MIN,
             "speed_max": config.SPEED_MAX,
@@ -492,7 +494,8 @@ class Api:
                     english = translate_mod.translate_to_english(
                         text, o["source_lang"], self._settings["proxy"],
                         stale,
-                        lambda m: self._set(TRANSLATING, m, gen=gen))
+                        lambda m: self._set(TRANSLATING, m, gen=gen),
+                        self._settings["translator"])
                 except TranslateError as exc:
                     self._set(IDLE, str(exc), error=True, gen=gen)
                     return

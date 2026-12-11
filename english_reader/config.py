@@ -26,9 +26,6 @@ TEMP_DIR = Path(tempfile.gettempdir()) / "english_reader"
 # than quietly cut off, so the person never hears half of what they pasted.
 MAX_CHARS = 200_000
 
-# deep-translator refuses more than 5000 characters per request.
-TRANSLATE_CHUNK = 4500
-
 # Largest text file the Open button will read.
 MAX_FILE_BYTES = 2_000_000
 

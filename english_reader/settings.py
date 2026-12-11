@@ -14,6 +14,7 @@ DEFAULTS = {
     "volume": 0.8,
     "translate": True,
     "source_lang": "auto",
+    "translator": "auto",         # auto | microsoft | google
     "proxy": "",
     "fallback_offline": True,     # use a Windows voice if the online one fails
     "maximized": False,
@@ -33,6 +34,10 @@ def _coerce(key: str, value):
         return min(hi, max(lo, v))
     if key in ("translate", "fallback_offline", "maximized"):
         return bool(value)
+    if key == "translator":
+        if value not in ("auto", "microsoft", "google"):
+            raise ValueError("translator")
+        return value
     if key in ("voice", "source_lang", "proxy"):
         s = str(value).strip()
         if len(s) > 300:

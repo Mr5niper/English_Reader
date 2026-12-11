@@ -61,8 +61,8 @@ is.
 
 ## Keep text on this PC
 
-Translation and the neural voices send text over the internet (to Google and
-to Microsoft). To keep text on this PC, untick **Translate to English** and
+Translation and the neural voices send text over the internet (to Microsoft
+and Google). To keep text on this PC, untick **Translate to English** and
 choose a **Windows (offline)** voice.
 
 ## Settings
@@ -70,6 +70,8 @@ choose a **Windows (offline)** voice.
 Press **Settings** for:
 
 * **Theme**: Match Windows, Light or Dark.
+* **Translation service**: Automatic, Microsoft or Google. Leave it on
+  Automatic unless you want to force one.
 * **Proxy**: only if your network requires one.
 * **Use a Windows voice if an online voice cannot be reached**.
 * **Refresh voice list** and **Open data folder**.
@@ -83,14 +85,18 @@ Changes are saved straight away.
   Windows-1252 or UTF-16) load correctly with **Open file...**; a file dropped
   onto the window is read as UTF-8.
 
-## If translation says Google is limiting requests
+## If translation says the services are refusing requests
 
-Google Translate allows only a few requests a second and a daily total, and
-it can limit a whole network at once. English Reader spaces out its requests
-and retries on its own, and the status line says "Google Translate asked us
-to slow down" while it waits. If it gives up, wait a few minutes and press
-**Speak** again. Longer text needs more requests than shorter text. If the
-text is already English, untick **Translate to English**.
+English Reader uses free translation services from Microsoft and Google. In
+**Automatic** mode (the default) it tries Microsoft first, then Google, and
+uses whichever works on your network. If every one of them refuses, the
+status line says so, and ends with each service's own reason. This can happen
+on a network where many people use these services.
+
+It already waits and retries on its own (the status line says "The
+translation services asked us to slow down"). If it still gives up, wait a
+few minutes and press **Speak** again, or try another network. If the text is
+already English, untick **Translate to English**.
 
 ## If something goes wrong
 

@@ -299,6 +299,7 @@ function wire() {
   $('set-theme').addEventListener('change', () => setTheme($('set-theme').value));
   $('btn-settings').addEventListener('click', () => $('dlg').showModal());
   $('set-close').addEventListener('click', () => $('dlg').close());
+  $('set-translator').addEventListener('change', () => save('translator', $('set-translator').value));
   $('set-proxy').addEventListener('change', () => save('proxy', $('set-proxy').value.trim()));
   $('set-fallback').addEventListener('change', () => save('fallback_offline', $('set-fallback').checked));
   $('set-voices').addEventListener('click', async () => { await call('refresh_voices'); poll(true); toast('Updating the voice list...'); });
@@ -347,6 +348,14 @@ async function start() {
     lang.appendChild(o);
   }
   lang.value = boot.settings.source_lang;
+  const svc = $('set-translator');
+  for (const s of boot.services) {
+    const o = document.createElement('option');
+    o.value = s.code;
+    o.textContent = s.name;
+    svc.appendChild(o);
+  }
+  svc.value = boot.settings.translator;
   $('chk-translate').checked = boot.settings.translate;
   $('speed').min = boot.speed_min;
   $('speed').max = boot.speed_max;

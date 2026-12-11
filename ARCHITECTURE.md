@@ -13,7 +13,7 @@ Python owns all state, and the page polls a small snapshot.
 | `run.py` | Entry point. |
 | `english_reader/host.py` | Creates the window, starts pywebview. |
 | `english_reader/api.py` | The object pywebview exposes to JavaScript. All state, and the worker thread. |
-| `english_reader/translate.py` | Splits text and calls Google Translate. |
+| `english_reader/translate.py` | Splits text and translates it through Microsoft, Google, or Google's web page, falling back between them. |
 | `english_reader/voices.py` | The voice list: online (edge-tts) and Windows (SAPI through PowerShell). |
 | `english_reader/synth.py` | Turns English text into an MP3 (online voice) or WAV (Windows voice). |
 | `english_reader/player.py` | Playback on just_playback (miniaudio). |
@@ -53,17 +53,35 @@ source language) and the last audio file (keyed by English text, voice and
 speed). Changing only the voice reuses the translation; speaking the same
 thing again replays the file.
 
-## Translation requests
+## Translation
 
-Google Translate takes at most 5000 characters per request and limits how
-fast requests arrive. `translate.py` cuts the text into pieces of at most
-4500 characters (`split_for_translation`), keeping line breaks. Pieces are sent
-at least `MIN_GAP_S` apart. When Google answers "too many requests", the piece
-is tried again after each wait in `RETRY_WAITS_S`; while waiting, a
-`progress` callback puts a message on the status line, and the wait is
-broken into short steps so **Stop** or a newer request ends it at once. When
-the retries run out, the person gets `RATE_LIMIT_MESSAGE`, which says what
-happened instead of blaming the connection.
+`translate.py` has three services, each a small class with a `limit` (the
+largest request it takes) and a `translate()` that raises `ProviderError`:
+
+* **Microsoft**: the translator built into Microsoft Edge. It gets a short-lived
+  sign-in token from `edge.microsoft.com` (kept for 8 minutes, refreshed once
+  on a 401) and posts the text to `api-edge.cognitive.microsofttranslator.com`.
+* **Google**: the JSON endpoint on `translate.googleapis.com` (`client=gtx`).
+* **Google (web page)**: `deep-translator`, which reads translate.google.com.
+
+A `ProviderError` has a kind: `blocked` (HTTP 403, 429 or 503, or
+deep-translator's `TooManyRequests`), `network` (could not connect, timed
+out, proxy or certificate error) or `other`.
+
+Text is first cut into pieces of up to 8000 characters (`split_for_translation`,
+which keeps line breaks), and each service cuts a piece up again to its own
+limit. Requests to a service are at least `MIN_GAP_S` apart. For each piece,
+`_translate_piece` tries the services in order, moving to the next the moment
+one fails. The order is Microsoft, Google, Google (web page) in Automatic mode
+with the service that last worked moved to the front, or just the chosen
+service's group when Settings forces one. Only when every service has failed,
+and at least one said `blocked`, does it wait (`RETRY_WAITS_S`) and go round
+again; if they all just could not connect, waiting would not help and it stops
+at once. While waiting, a `progress` callback puts a message on the status
+line, and the wait is broken into short steps so **Stop** or a newer request
+ends it at once. When nothing works, `failure_message()` says whether the
+services were refusing the network or could not be reached, and lists each
+service's own reason.
 
 ## Voices and synthesis
 
