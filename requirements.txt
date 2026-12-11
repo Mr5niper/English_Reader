@@ -1,0 +1,61 @@
+# Pinned build/runtime dependencies for English Reader 1.0.0.0.
+#
+# Every version is pinned with == so that what gets tested here is exactly
+# what everyone else builds. BUILD_EXE.bat wipes and recreates .venv on every
+# run, so nothing outside this file can leak into a build.
+#
+# Targets Python 3.13.12 on Windows (enforced by BUILD_EXE.bat).
+
+# ---- Runtime dependencies ----
+# pywebview      - the window. Draws the UI with WebView2, which is already
+#                  part of Windows (same as Elysian Player and the Flying
+#                  Probe Dashboard).
+# just_playback  - audio on miniaudio, as in Elysian Player. Real seek, and a
+#                  position reported by the decoder.
+# miniaudio      - ships the audio backend that just_playback uses
+# edge-tts       - the online neural voices (Microsoft Edge's read-aloud
+#                  service). Needs the internet.
+# deep-translator - Google Translate, to turn the text into English. Needs
+#                  the internet.
+pywebview==6.2.1
+just_playback==0.1.8
+miniaudio==1.71
+edge-tts==7.4.2
+deep-translator==1.11.4
+
+# ---- Transitive runtime dependencies (pinned for a reproducible build) ----
+aiohappyeyeballs==2.7.1
+aiohttp==3.14.5
+aiosignal==1.4.0
+attrs==26.1.0
+beautifulsoup4==4.15.0
+bottle==0.13.4
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+frozenlist==1.8.0
+idna==3.22
+multidict==7.2.1
+propcache==0.5.4
+proxy_tools==0.1.0
+pycparser==3.12
+requests==2.34.2
+soupsieve==4.1.4
+tabulate==0.10.0
+tinytag==2.3.2
+typing_extensions==4.16.0
+urllib3==2.8.0
+yarl==1.25.1
+# pywebview's Windows back end (same versions the dashboard builds with)
+pythonnet==3.2.1; sys_platform == "win32"
+clr_loader==0.3.1; sys_platform == "win32"
+
+# ---- Build chain (used only by BUILD_EXE.bat) ----
+pyinstaller==6.22.1
+pyinstaller-hooks-contrib==2026.6
+altgraph==0.17.5
+packaging==26.3
+pefile==2024.8.26
+pywin32-ctypes==0.2.3
+setuptools==84.0.0
+wheel==0.48.0

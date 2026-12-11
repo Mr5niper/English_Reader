@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English Reader</title>
+<script>
+/* Apply the saved theme before first paint so there is no flash of the
+   wrong one. The page copies the choice to this window's own storage
+   whenever it changes (see applyTheme in app.js). */
+try {
+  var t = localStorage.getItem('er_theme');
+  if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+} catch (e) {}
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+    <rect width="32" height="32" rx="7" fill="currentColor"/>
+    <path d="M7 12h10M7 16h7M7 20h10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M20 12.5a5 5 0 0 1 0 7M23 10a8.5 8.5 0 0 1 0 12" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/>
+  </svg>
+  <h1>English Reader</h1>
+  <div class="spacer"></div>
+  <div class="status" id="voices-status"></div>
+  <button class="btn" id="btn-settings" type="button">Settings</button>
+  <button class="btn" id="btn-theme" type="button" title="Switch between automatic, light and dark">Theme</button>
+</header>
+
+<main>
+  <section class="panes">
+    <div class="card pane" id="src-card">
+      <div class="pane-head">
+        <h2>Original text</h2>
+        <span class="count num" id="count"></span>
+        <div class="spacer"></div>
+        <label class="field-inline">From
+          <select id="lang" class="ctl"></select>
+        </label>
+        <label class="chk"><input type="checkbox" id="chk-translate"> Translate to English</label>
+      </div>
+      <textarea id="src" spellcheck="false"
+        placeholder="Paste or type text in any language, or drop a text file here."></textarea>
+      <div class="pane-foot">
+        <button class="btn small" id="btn-open" type="button">Open file...</button>
+        <button class="btn small" id="btn-clear" type="button">Clear</button>
+        <div class="spacer"></div>
+        <button class="btn small" id="btn-translate" type="button" title="Translate without reading it aloud">Translate only</button>
+      </div>
+      <div class="drop" id="drop">Drop a text file to load it</div>
+    </div>
+
+    <div class="card pane" id="en-card">
+      <div class="pane-head">
+        <h2>English</h2>
+        <div class="spacer"></div>
+        <button class="btn small" id="btn-copy" type="button">Copy</button>
+      </div>
+      <textarea id="en" readonly spellcheck="false"
+        placeholder="The English text appears here."></textarea>
+    </div>
+  </section>
+
+  <section class="card player" aria-label="Voice and playback">
+    <div class="row">
+      <div class="field grow">
+        <label for="voice">Voice</label>
+        <select id="voice" class="ctl"></select>
+      </div>
+      <div class="field">
+        <label for="speed">Speed <span class="num" id="speed-val">1.0&times;</span></label>
+        <input type="range" id="speed" min="0.5" max="2" step="0.05" value="1">
+      </div>
+      <div class="field">
+        <label for="volume">Volume <span class="num" id="volume-val">80%</span></label>
+        <input type="range" id="volume" min="0" max="1" step="0.01" value="0.8">
+      </div>
+    </div>
+    <div class="row transport">
+      <button class="btn primary" id="btn-speak" type="button" title="Translate and read aloud (Ctrl+Enter)">Speak</button>
+      <button class="btn" id="btn-play" type="button" disabled>Pause</button>
+      <button class="btn" id="btn-stop" type="button" title="Stop (Esc)" disabled>Stop</button>
+      <span class="num time" id="t-pos">0:00</span>
+      <input type="range" id="seek" min="0" max="1000" step="1" value="0" disabled aria-label="Position">
+      <span class="num time" id="t-dur">0:00</span>
+      <button class="btn" id="btn-save" type="button" disabled>Save audio...</button>
+    </div>
+    <div class="msgline">
+      <div class="busybar" id="busy"><i></i></div>
+      <div class="msg" id="msg" role="status">Ready.</div>
+      <div class="hint">Speed applies the next time you press Speak.</div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <h3>Settings</h3>
+  <div class="field">
+    <label for="set-theme">Theme</label>
+    <select id="set-theme" class="ctl">
+      <option value="system">Match Windows</option>
+      <option value="light">Light</option>
+      <option value="dark">Dark</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="set-proxy">Proxy (only if your network needs one)</label>
+    <input type="text" id="set-proxy" class="ctl wide" placeholder="http://proxy.example.com:8080" spellcheck="false">
+    <div class="lbl-note">Used for translation and for the online voices.</div>
+  </div>
+  <div class="field">
+    <label class="chk"><input type="checkbox" id="set-fallback"> If an online voice cannot be reached, use a Windows voice instead</label>
+  </div>
+  <div class="field">
+    <div class="btnrow">
+      <button class="btn small" id="set-voices" type="button">Refresh voice list</button>
+      <button class="btn small" id="set-folder" type="button">Open data folder</button>
+    </div>
+    <div class="lbl-note">The data folder holds your settings and the log file.</div>
+  </div>
+  <div class="dlg-foot">
+    <span class="lbl-note" id="about"></span>
+    <button class="btn primary" id="set-close" type="button">Close</button>
+  </div>
+</dialog>
+
+<div class="toast hidden" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
