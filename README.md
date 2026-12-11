@@ -13,7 +13,8 @@ ships with Windows, so the whole program is one executable.
 ## Features
 
 * Translates text from 37 languages, or detects the language on its own, into
-  English. Line breaks and paragraphs are kept.
+  English. Line breaks and paragraphs are kept. Long text is sent in pieces,
+  spaced out and retried if Google asks it to slow down.
 * Reads the English aloud with a voice you choose:
   * **Neural (online)**: Microsoft Edge's neural English voices, in several
     accents (US, UK, Australian, Canadian, Irish, Indian and others). Best
@@ -131,6 +132,7 @@ remembered too.
 
 | Message or problem | What to do |
 |--------------------|------------|
+| "Google Translate is limiting requests from this network right now." | Google allows only a few translation requests per second and a daily total, and it can limit a whole network at once. The program already spaces its requests and retries three times (after 3, 8 and 20 seconds), showing "Google Translate asked us to slow down" while it waits. If it still gives up, wait a few minutes and try again. Shorter text uses fewer requests. |
 | "Translation failed." | Translation needs the internet. Check the connection, set a proxy in Settings if your network needs one, or turn off **Translate to English** if the text is already English. |
 | "Could not get audio from the online voice service." | Same causes. Pick a **Windows (offline)** voice, or leave the fallback setting on. |
 | No **Windows (offline)** voices in the list | Windows has no English voice installed, or PowerShell is blocked on this PC. Add one in Windows Settings > Time & language > Speech. |

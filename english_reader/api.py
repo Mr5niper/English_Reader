@@ -491,7 +491,8 @@ class Api:
                 try:
                     english = translate_mod.translate_to_english(
                         text, o["source_lang"], self._settings["proxy"],
-                        stale)
+                        stale,
+                        lambda m: self._set(TRANSLATING, m, gen=gen))
                 except TranslateError as exc:
                     self._set(IDLE, str(exc), error=True, gen=gen)
                     return
