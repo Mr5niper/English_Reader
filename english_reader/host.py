@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import webview
+from webview.dom import DOMEventHandler
 
 from . import config, single_instance
 from .api import Api
@@ -22,6 +23,17 @@ def _index_path() -> str:
         if candidate.is_file():
             return str(candidate)
     return str(Path(__file__).resolve().parent / "web" / "index.html")
+
+
+def dropped_paths(event) -> list:
+    """The file paths in a drop event. pywebview adds pywebviewFullPath to
+    each dropped file; a dropped folder shows up the same way."""
+    try:
+        files = event["dataTransfer"].get("files", [])
+    except (KeyError, AttributeError, TypeError):
+        return []
+    return [f["pywebviewFullPath"] for f in files
+            if isinstance(f, dict) and f.get("pywebviewFullPath")]
 
 
 def run() -> int:
@@ -54,8 +66,18 @@ def run() -> int:
     window.events.restored += lambda: api.set_maximized(False)
     window.events.closing += lambda: api.close()
 
+    def on_drop(event):
+        paths = dropped_paths(event)
+        if paths:
+            api.import_paths(paths)
+
     def bind(win):
         api.apply_titlebar()
+        try:
+            win.dom.document.events.drop += DOMEventHandler(
+                on_drop, True, True)
+        except Exception:
+            log.warning("drag and drop is not available", exc_info=True)
 
     start = {
         "func": bind,

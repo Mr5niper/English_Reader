@@ -13,7 +13,6 @@ needs a leading underscore. _assert_bridge_surface() runs at startup and
 refuses to launch if the public surface is not exactly what is listed in
 _JS_BRIDGE and _HOST_PUBLIC.
 """
-import codecs
 import itertools
 import os
 import queue
@@ -21,7 +20,10 @@ import shutil
 import sys
 import threading
 
+from . import cleanup as cleanup_mod
 from . import config
+from . import importer as importer_mod
+from . import ocr as ocr_mod
 from . import settings as settings_store
 from . import synth as synth_mod
 from . import translate as translate_mod
@@ -33,32 +35,20 @@ from .translate import TranslateError
 
 log = _get_logger("api")
 
-IDLE, TRANSLATING, SYNTHESIZING = "idle", "translating", "synthesizing"
-_BUSY = (TRANSLATING, SYNTHESIZING)
+IDLE, TRANSLATING, SYNTHESIZING, IMPORTING = (
+    "idle", "translating", "synthesizing", "importing")
+_BUSY = (TRANSLATING, SYNTHESIZING, IMPORTING)
 
-
-def decode_text(data: bytes) -> str:
-    """Bytes of a text file to a string: UTF-8 (with or without a byte-order
-    mark), UTF-16 with a mark, otherwise Windows-1252. Line endings are
-    normalised to \\n."""
-    if data.startswith(codecs.BOM_UTF8):
-        text = data.decode("utf-8-sig")
-    elif data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
-        text = data.decode("utf-16")
-    else:
-        try:
-            text = data.decode("utf-8")
-        except UnicodeDecodeError:
-            text = data.decode("cp1252", errors="replace")
-    return text.replace("\r\n", "\n").replace("\r", "\n")
+decode_text = importer_mod.decode_text
 
 
 class Api:
     _JS_BRIDGE = (
         "boot", "get_tick", "get_english", "get_voices", "speak",
         "translate_text", "play_pause", "stop", "seek", "set_volume",
-        "set_setting", "save_audio", "open_text_file", "refresh_voices",
-        "open_data_folder",
+        "set_setting", "save_audio", "open_files", "open_folder",
+        "import_paths", "get_imported", "save_text", "clean_text",
+        "ocr_status", "refresh_voices", "open_data_folder",
     )
     _HOST_PUBLIC = ("attach", "apply_titlebar", "set_maximized", "close",
                     "initial_background", "initial_maximized")
@@ -77,6 +67,9 @@ class Api:
 
         self._english = ""
         self._english_rev = 0
+        self._imported = {"text": "", "name": ""}
+        self._imported_rev = 0
+        self._progress = None            # (done, total) while importing
         self._voices: list[dict] = []
         self._sapi: list[dict] = []
         self._voices_rev = 0
@@ -156,6 +149,7 @@ class Api:
             "services": [{"code": c, "name": n}
                          for c, n in translate_mod.SERVICES],
             "max_chars": config.MAX_CHARS,
+            "file_types": sorted(importer_mod.SUPPORTED_EXT),
             "speed_min": config.SPEED_MIN,
             "speed_max": config.SPEED_MAX,
             "player_error": self._player.error,
@@ -178,6 +172,10 @@ class Api:
                 "audio_ext": (os.path.splitext(self._audio_path)[1][1:]
                               if audio_ok else ""),
                 "english_rev": self._english_rev,
+                "imported_rev": self._imported_rev,
+                "progress": ({"done": self._progress[0],
+                              "total": self._progress[1]}
+                             if self._progress else None),
                 "voices_rev": self._voices_rev,
                 "voices_loading": self._voices_loading,
             }
@@ -185,6 +183,10 @@ class Api:
     def get_english(self) -> dict:
         with self._lock:
             return {"rev": self._english_rev, "text": self._english}
+
+    def get_imported(self) -> dict:
+        with self._lock:
+            return {"rev": self._imported_rev, **self._imported}
 
     def get_voices(self) -> dict:
         with self._lock:
@@ -263,6 +265,7 @@ class Api:
                 self._state = IDLE
                 self._message = "Cancelled."
                 self._is_error = False
+                self._progress = None
         self._player.stop()
         return {"ok": True}
 
@@ -331,32 +334,117 @@ class Api:
 
     # ---- files ----------------------------------------------------------
 
-    def open_text_file(self) -> dict:
+    def open_files(self) -> dict:
+        """Pick one or more files (text, PDF, pictures, Word, e-book, web
+        page) and read them in the background."""
+        win = self._window
+        if win is None:
+            return {"ok": False, "error": "The window is not ready."}
+        import webview
+        exts = ";".join("*" + e for e in sorted(importer_mod.SUPPORTED_EXT))
+        try:
+            picked = win.create_file_dialog(
+                webview.FileDialog.OPEN, allow_multiple=True,
+                file_types=(f"Readable files ({exts})", "All files (*.*)"))
+        except Exception as exc:
+            return {"ok": False, "error": f"Could not open the dialog: {exc}"}
+        if not picked:
+            return {"ok": False, "cancelled": True}
+        return self.import_paths(list(picked))
+
+    def open_folder(self) -> dict:
+        """Pick a folder of scanned pages (or any readable files)."""
         win = self._window
         if win is None:
             return {"ok": False, "error": "The window is not ready."}
         import webview
         try:
-            picked = win.create_file_dialog(
-                webview.FileDialog.OPEN,
-                file_types=("Text files (*.txt;*.md;*.csv;*.srt;*.log)",
-                            "All files (*.*)"))
+            picked = win.create_file_dialog(webview.FileDialog.FOLDER)
         except Exception as exc:
             return {"ok": False, "error": f"Could not open the dialog: {exc}"}
         if not picked:
             return {"ok": False, "cancelled": True}
-        path = picked if isinstance(picked, str) else picked[0]
+        return self.import_paths([picked if isinstance(picked, str)
+                                  else picked[0]])
+
+    def import_paths(self, paths=None) -> dict:
+        """Queue files or folders for reading. Also called with the paths of
+        files dropped on the window."""
+        if isinstance(paths, str):
+            paths = [paths]
+        if not isinstance(paths, (list, tuple)) or not paths:
+            return {"ok": False, "error": "No file was given."}
+        paths = [str(p) for p in paths][:2000]
+        with self._lock:
+            if self._closing:
+                return {"ok": False, "error": "The window is closing."}
+            if self._state == IMPORTING:
+                return {"ok": False, "error": "Still reading the previous "
+                                              "file. Press Stop first."}
+            if self._synth_job:
+                self._synth_job.cancel()
+            self._gen += 1
+            self._player.stop()
+            self._state = IMPORTING
+            self._message = "Opening..."
+            self._is_error = False
+            self._progress = (0, 1)
+            job = {"kind": "import", "paths": paths, "gen": self._gen}
+        self._jobs.put(job)
+        return {"ok": True}
+
+    def clean_text(self, text="") -> dict:
+        """Tidy text from a scan or PDF using the cleanup options in
+        Settings."""
+        text = str(text or "")
+        if not text.strip():
+            return {"ok": False, "error": "There is no text to clean up."}
+        out = cleanup_mod.clean_text(text, self._clean_options())
+        return {"ok": True, "text": out}
+
+    def _clean_options(self) -> dict:
+        s = self._settings
+        return {"hyphens": s["clean_hyphens"], "lines": s["clean_lines"],
+                "numbers": s["clean_numbers"], "headers": s["clean_headers"]}
+
+    def ocr_status(self) -> dict:
+        """Which text readers this PC has. Slow-ish (it asks Windows and
+        Tesseract), so the page asks only when Settings opens."""
         try:
-            size = os.path.getsize(path)
-            if size > config.MAX_FILE_BYTES:
-                return {"ok": False, "error": (
-                    f"That file is {size / 1e6:.1f} MB; the limit is "
-                    f"{config.MAX_FILE_BYTES / 1e6:.0f} MB.")}
-            with open(path, "rb") as f:
-                text = decode_text(f.read())
+            return {"ok": True, **ocr_mod.status()}
+        except Exception as exc:
+            log.warning("ocr status failed", exc_info=True)
+            return {"ok": False, "error": str(exc)}
+
+    def save_text(self, text="", suggested="English Reader text") -> dict:
+        """Save text from either pane as a UTF-8 .txt file."""
+        text = str(text or "")
+        if not text.strip():
+            return {"ok": False, "error": "There is no text to save."}
+        win = self._window
+        if win is None:
+            return {"ok": False, "error": "The window is not ready."}
+        import re
+        import webview
+        base = re.sub(r"[^\w .-]", "", str(suggested))[:80].strip() \
+            or "English Reader text"
+        try:
+            picked = win.create_file_dialog(
+                webview.FileDialog.SAVE, save_filename=base + ".txt",
+                file_types=("Text file (*.txt)",))
+        except Exception as exc:
+            return {"ok": False, "error": f"Could not open the dialog: {exc}"}
+        if not picked:
+            return {"ok": False, "cancelled": True}
+        dest = picked if isinstance(picked, str) else picked[0]
+        if not dest.lower().endswith(".txt"):
+            dest += ".txt"
+        try:
+            with open(dest, "w", encoding="utf-8", newline="\r\n") as f:
+                f.write(text)
         except OSError as exc:
-            return {"ok": False, "error": f"Could not read the file: {exc}"}
-        return {"ok": True, "text": text, "name": os.path.basename(path)}
+            return {"ok": False, "error": f"Could not save: {exc}"}
+        return {"ok": True, "name": os.path.basename(dest)}
 
     def save_audio(self) -> dict:
         path = self._audio_path
@@ -433,6 +521,8 @@ class Api:
             self._state = state
             self._message = message
             self._is_error = error
+            if state != IMPORTING:
+                self._progress = None
 
     def _set_english(self, text: str) -> None:
         with self._lock:
@@ -477,7 +567,79 @@ class Api:
                                 "log (Settings > Open data folder).",
                           error=True, gen=job["gen"])
 
+    def _run_import(self, job: dict) -> None:
+        gen = job["gen"]
+
+        def stale() -> bool:
+            return gen != self._gen or self._closing
+
+        def progress(done: int, total: int, label: str) -> None:
+            with self._lock:
+                if gen != self._gen:
+                    return
+                self._progress = (done, total)
+                self._message = label
+                self._state = IMPORTING
+
+        s = self._settings
+        try:
+            res = importer_mod.import_files(
+                job["paths"],
+                lambda: ocr_mod.make_recognizer(s["ocr_engine"],
+                                                s["ocr_lang"]),
+                {"force_ocr": s["ocr_force"]}, progress, stale)
+        except importer_mod.Cancelled:
+            return
+        except (importer_mod.ImportFailure, ocr_mod.OcrError) as exc:
+            self._set(IDLE, str(exc), error=True, gen=gen)
+            return
+        if stale():
+            return
+
+        tidy = res.scanned and s["clean_import"]
+        if tidy:
+            self._set(IMPORTING, "Tidying the text...", gen=gen)
+            text = cleanup_mod.clean_pages(res.pages, self._clean_options())
+        else:
+            text = "\n\n".join(p.strip("\n") for p in res.pages
+                                if p.strip()) + "\n"
+        if len(text) > config.MAX_IMPORT_CHARS:
+            self._set(IDLE, (f"That is {len(text):,} characters; the limit "
+                             f"for one import is "
+                             f"{config.MAX_IMPORT_CHARS:,}."),
+                      error=True, gen=gen)
+            return
+
+        name = res.names[0] if len(res.names) == 1 else \
+            f"{res.names[0]} and {len(res.names) - 1} more"
+        parts = [f"Opened {name}: {len(res.pages):,} "
+                 f"page{'s' if len(res.pages) != 1 else ''}"
+                 if res.scanned else f"Opened {name}"]
+        if res.ocr_pages:
+            parts.append(f"{res.ocr_pages:,} read by OCR ({res.engine})")
+        parts.append(f"{len(text):,} characters")
+        note = ", ".join(parts) + "."
+        if res.empty_pages:
+            note += (f" {res.empty_pages} page"
+                     f"{'s' if res.empty_pages != 1 else ''} had no "
+                     f"readable text.")
+        if len(text) > config.MAX_CHARS:
+            note += (f" That is over the {config.MAX_CHARS:,} character "
+                     f"limit for one reading, so it cannot be spoken in one "
+                     f"go yet.")
+        with self._lock:
+            if gen != self._gen:
+                return
+            self._imported = {"text": text, "name": name}
+            self._imported_rev += 1
+        self._set_english("")
+        self._translation_key = None
+        self._set(IDLE, note, gen=gen)
+
     def _run(self, job: dict) -> None:
+        if job["kind"] == "import":
+            self._run_import(job)
+            return
         gen, o, text = job["gen"], job["opts"], job["text"]
 
         def stale() -> bool:

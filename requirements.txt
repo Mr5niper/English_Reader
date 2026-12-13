@@ -1,4 +1,4 @@
-# Pinned build/runtime dependencies for English Reader 1.0.0.0.
+# Pinned build/runtime dependencies for English Reader 1.1.0.0.
 #
 # Every version is pinned with == so that what gets tested here is exactly
 # what everyone else builds. BUILD_EXE.bat wipes and recreates .venv on every
@@ -18,11 +18,25 @@
 # deep-translator - Google Translate's web page, the last of the three
 #                  translation routes (the other two use `requests` directly,
 #                  pinned below). Needs the internet.
+# pypdfium2      - opens PDFs, reads their text and draws pages as pictures
+#                  for OCR (bundles PDFium; BSD-3-Clause / Apache-2.0)
+# pillow         - picture handling (MIT-CMU)
+# winocr         - Windows' own OCR engine (MIT). Windows only.
 pywebview==6.2.1
 just_playback==0.1.8
 miniaudio==1.71
 edge-tts==7.4.2
 deep-translator==1.11.4
+pypdfium2==5.15.2
+pillow==13.0.0
+winocr==0.0.15; sys_platform == "win32"
+winrt-runtime==4.2.1; sys_platform == "win32"
+winrt-Windows.Foundation==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Globalization==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Media.Ocr==4!10.0.28000.2957; sys_platform == "win32"
+winrt-Windows.Storage.Streams==4!10.0.28000.2957; sys_platform == "win32"
 
 # ---- Transitive runtime dependencies (pinned for a reproducible build) ----
 aiohappyeyeballs==2.7.1

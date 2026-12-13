@@ -17,6 +17,14 @@ DEFAULTS = {
     "translator": "auto",         # auto | microsoft | google
     "proxy": "",
     "fallback_offline": True,     # use a Windows voice if the online one fails
+    "ocr_engine": "auto",         # auto | windows | tesseract
+    "ocr_lang": "auto",           # auto, or a language code of the engine
+    "ocr_force": False,           # OCR PDF pages even if they have text
+    "clean_import": True,         # tidy text from PDFs and pictures
+    "clean_hyphens": True,
+    "clean_lines": True,
+    "clean_numbers": True,
+    "clean_headers": True,
     "maximized": False,
 }
 
@@ -32,13 +40,19 @@ def _coerce(key: str, value):
         lo, hi = (config.SPEED_MIN, config.SPEED_MAX) if key == "speed" \
             else (0.0, 1.0)
         return min(hi, max(lo, v))
-    if key in ("translate", "fallback_offline", "maximized"):
+    if key in ("translate", "fallback_offline", "maximized", "ocr_force",
+               "clean_import", "clean_hyphens", "clean_lines",
+               "clean_numbers", "clean_headers"):
         return bool(value)
+    if key == "ocr_engine":
+        if value not in ("auto", "windows", "tesseract"):
+            raise ValueError("ocr_engine")
+        return value
     if key == "translator":
         if value not in ("auto", "microsoft", "google"):
             raise ValueError("translator")
         return value
-    if key in ("voice", "source_lang", "proxy"):
+    if key in ("voice", "source_lang", "proxy", "ocr_lang"):
         s = str(value).strip()
         if len(s) > 300:
             raise ValueError(key)

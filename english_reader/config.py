@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 APP_NAME = "English Reader"
-APP_VERSION = "1.0.0.0"
+APP_VERSION = "1.1.0.0"
 
 WINDOW_WIDTH = 1100
 WINDOW_HEIGHT = 720
@@ -26,8 +26,10 @@ TEMP_DIR = Path(tempfile.gettempdir()) / "english_reader"
 # than quietly cut off, so the person never hears half of what they pasted.
 MAX_CHARS = 200_000
 
-# Largest text file the Open button will read.
-MAX_FILE_BYTES = 2_000_000
+# Largest single file Open will read (a scanned book can be large), and the
+# most text one import may produce.
+MAX_IMPORT_FILE_BYTES = 800_000_000
+MAX_IMPORT_CHARS = 5_000_000
 
 SPEED_MIN = 0.5
 SPEED_MAX = 2.0
