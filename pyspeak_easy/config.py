@@ -4,7 +4,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-APP_NAME = "English Reader"
+APP_NAME = "Pyspeak-easy"
 APP_VERSION = "1.1.0.0"
 
 WINDOW_WIDTH = 1100
