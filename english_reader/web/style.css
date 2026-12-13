@@ -140,6 +140,11 @@ dialog h3 { margin: 0 0 14px; }
 dialog .field { margin-bottom: 14px; }
 dialog input[type=text] { font-size: 13.5px; }
 .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+dialog { max-height: 90vh; overflow-y: auto; }
+dialog h4 { margin: 18px 0 10px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.subchecks { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 8px 24px; }
+.busybar.det > i { animation: none; transition: width .15s linear; }
+#pct { color: var(--ink-3); font-size: 12.5px; min-width: 38px; }
 .dlg-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
 .toast {
   position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
