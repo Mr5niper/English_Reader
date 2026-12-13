@@ -8,8 +8,7 @@
 
 # ---- Runtime dependencies ----
 # pywebview      - the window. Draws the UI with WebView2, which is already
-#                  part of Windows (same as Elysian Player and the Flying
-#                  Probe Dashboard).
+#                  part of Windows.
 # just_playback  - audio on miniaudio, as in Elysian Player. Real seek, and a
 #                  position reported by the decoder.
 # miniaudio      - ships the audio backend that just_playback uses
@@ -61,7 +60,7 @@ tinytag==2.3.2
 typing_extensions==4.16.0
 urllib3==2.8.0
 yarl==1.25.1
-# pywebview's Windows back end (same versions the dashboard builds with)
+# pywebview's Windows back end
 pythonnet==3.2.1; sys_platform == "win32"
 clr_loader==0.3.1; sys_platform == "win32"
 

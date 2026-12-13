@@ -1,7 +1,6 @@
-/* Palette and component styling follow the Flying Probe Dashboard: two light
-   greys (or three darks), one blue accent, rounded cards with a hairline
-   ring. data-theme="light" or "dark" forces a theme; with neither, the page
-   follows Windows. */
+/* Palette and component styling: two light greys (or three darks), one blue
+   accent, rounded cards with a hairline ring. data-theme="light" or "dark"
+   forces a theme; with neither, the page follows Windows. */
 :root {
   color-scheme: light;
   --page: #e6e6e3; --surface: #f2f2f0; --surface-2: #e3e3e0;

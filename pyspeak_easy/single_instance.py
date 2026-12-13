@@ -1,10 +1,9 @@
 """Only one copy runs. A second launch brings the first one forward.
 
-Adapted from the Flying Probe Dashboard launcher: a named mutex holds the
-claim, and a second copy finds the running window by its title and raises
-it. Attaching to the foreground window's input queue for a moment is what
-lets SetForegroundWindow work when the person is typing in another program;
-without it the taskbar button only flashes.
+A named mutex holds the claim, and a second copy finds the running window
+by its title and raises it. Attaching to the foreground window's input queue
+for a moment is what lets SetForegroundWindow work when the person is typing
+in another program; without it the taskbar button only flashes.
 """
 import ctypes
 import sys
