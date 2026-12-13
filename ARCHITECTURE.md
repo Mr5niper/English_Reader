@@ -11,18 +11,18 @@ Python owns all state, and the page polls a small snapshot.
 | File | Role |
 |------|------|
 | `run.py` | Entry point. |
-| `english_reader/host.py` | Creates the window, starts pywebview. |
-| `english_reader/api.py` | The object pywebview exposes to JavaScript. All state, and the worker thread. |
-| `english_reader/importer.py` | Turns files into pages of text: text, PDF (text layer or OCR per page), pictures, Word, e-book, HTML. Natural name order for folders and multiple files. |
-| `english_reader/ocr.py` | The OCR engines: Windows OCR (winocr) and, if installed, the Tesseract program run as a separate process. Picks one and returns a `Recognizer`. |
-| `english_reader/cleanup.py` | Tidies page text: running headers and footers, page numbers, split words, wrapped lines. |
-| `english_reader/translate.py` | Splits text and translates it through Microsoft, Google, or Google's web page, falling back between them. |
-| `english_reader/voices.py` | The voice list: online (edge-tts) and Windows (SAPI through PowerShell). |
-| `english_reader/synth.py` | Turns English text into an MP3 (online voice) or WAV (Windows voice). |
-| `english_reader/player.py` | Playback on just_playback (miniaudio). |
-| `english_reader/settings.py` | The settings file, with validation. |
-| `english_reader/single_instance.py` | One copy at a time; raises the running window. |
-| `english_reader/web/` | `index.html`, `style.css`, `app.js`. The whole interface. |
+| `pyspeak_easy/host.py` | Creates the window, starts pywebview. |
+| `pyspeak_easy/api.py` | The object pywebview exposes to JavaScript. All state, and the worker thread. |
+| `pyspeak_easy/importer.py` | Turns files into pages of text: text, PDF (text layer or OCR per page), pictures, Word, e-book, HTML. Natural name order for folders and multiple files. |
+| `pyspeak_easy/ocr.py` | The OCR engines: Windows OCR (winocr) and, if installed, the Tesseract program run as a separate process. Picks one and returns a `Recognizer`. |
+| `pyspeak_easy/cleanup.py` | Tidies page text: running headers and footers, page numbers, split words, wrapped lines. |
+| `pyspeak_easy/translate.py` | Splits text and translates it through Microsoft, Google, or Google's web page, falling back between them. |
+| `pyspeak_easy/voices.py` | The voice list: online (edge-tts) and Windows (SAPI through PowerShell). |
+| `pyspeak_easy/synth.py` | Turns English text into an MP3 (online voice) or WAV (Windows voice). |
+| `pyspeak_easy/player.py` | Playback on just_playback (miniaudio). |
+| `pyspeak_easy/settings.py` | The settings file, with validation. |
+| `pyspeak_easy/single_instance.py` | One copy at a time; raises the running window. |
+| `pyspeak_easy/web/` | `index.html`, `style.css`, `app.js`. The whole interface. |
 
 ## One source of truth
 
@@ -163,7 +163,7 @@ be playing.
 
 `BUILD_EXE.bat` is Elysian Player's build with this program's dependencies:
 exactly Python 3.13.12, a fresh `.venv` every run, pinned requirements, and
-PyInstaller on the command line with no `.spec` file. `english_reader\web` is
+PyInstaller on the command line with no `.spec` file. `pyspeak_easy\web` is
 bundled as data, and the modules loaded through imports PyInstaller cannot
 always follow (`webview`, `edge_tts`, `deep_translator`, `aiohttp`) are
 collected explicitly, as are `pypdfium2` and `pypdfium2_raw` (PDFium's DLL)

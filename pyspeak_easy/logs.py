@@ -12,7 +12,7 @@ def _configure() -> None:
     if _configured:
         return
     _configured = True
-    root = logging.getLogger("english_reader")
+    root = logging.getLogger("pyspeak_easy")
     root.setLevel(logging.INFO)
     try:
         config.DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -29,4 +29,4 @@ def _configure() -> None:
 
 def get(name: str) -> logging.Logger:
     _configure()
-    return logging.getLogger("english_reader." + name)
+    return logging.getLogger("pyspeak_easy." + name)

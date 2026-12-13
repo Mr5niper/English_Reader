@@ -8,7 +8,7 @@ setlocal enabledelayedexpansion
 ::
 ::  Put this .bat in the SAME folder as:
 ::     - run.py              (the entry point)
-::     - english_reader\     (the application package)
+::     - pyspeak_easy\      (the application package)
 ::     - icon.ico            (window/exe icon)
 ::     - version_info.txt    (exe version info)
 ::     - requirements.txt    (pinned dependencies)
@@ -24,7 +24,7 @@ setlocal enabledelayedexpansion
 
 :: ---- EDIT THESE IF YOU RENAME FILES --------------------------------------
 set "SCRIPT_NAME=run.py"
-set "PACKAGE_DIR=english_reader"
+set "PACKAGE_DIR=pyspeak_easy"
 set "EXE_NAME=Pyspeak-easy"
 set "ICON=icon.ico"
 set "VERSION_FILE=version_info.txt"
@@ -172,7 +172,7 @@ echo.
 ::    --add-data     icon.ico again, because resource_path() reads it at
 ::                   runtime for the window icon
 ::    --version-file Windows file-details metadata
-::    --add-data     english_reader\web holds index.html, style.css and
+::    --add-data     pyspeak_easy\web holds index.html, style.css and
 ::                   app.js. That is the entire interface; without it the
 ::                   window opens blank.
 ::    --collect-all  just_playback and miniaudio ship the audio backend. If
@@ -198,7 +198,7 @@ python -m PyInstaller --onefile --windowed --clean --noconfirm --noupx ^
  --name "%EXE_NAME%" ^
  --icon "%ICON%" ^
  --add-data "%ICON%;." ^
- --add-data "english_reader\web;english_reader/web" ^
+ --add-data "pyspeak_easy\web;pyspeak_easy/web" ^
  --version-file "%VERSION_FILE%" ^
  --collect-all just_playback ^
  --collect-all miniaudio ^

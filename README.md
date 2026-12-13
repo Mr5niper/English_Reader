@@ -122,9 +122,9 @@ click `BUILD_EXE.bat`. It:
 The exe is a single file with no console window.
 
 Files the build needs, all in the same folder as `BUILD_EXE.bat`: `run.py`,
-`english_reader\`, `icon.ico`, `version_info.txt`, `requirements.txt`.
+`pyspeak_easy\`, `icon.ico`, `version_info.txt`, `requirements.txt`.
 
-To change the version, edit `APP_VERSION` in `english_reader\config.py` and
+To change the version, edit `APP_VERSION` in `pyspeak_easy\config.py` and
 the version numbers in `version_info.txt` (`filevers`, `prodvers`,
 `FileVersion` and `ProductVersion`).
 
