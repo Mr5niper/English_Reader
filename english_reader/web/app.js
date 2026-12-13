@@ -13,6 +13,7 @@ const S = {
   boot: null,
   settings: {},
   englishRev: -1,
+  importedRev: 0,
   voicesRev: -1,
   voicesLoading: false,
   seeking: false,
@@ -145,10 +146,22 @@ async function refreshVoices() {
 
 function draw(t) {
   S.tick = t;
-  const busy = t.state === 'translating' || t.state === 'synthesizing';
+  const busy = t.state === 'translating' || t.state === 'synthesizing' || t.state === 'importing';
   const active = t.playing || t.paused;
 
   $('busy').classList.toggle('on', busy);
+  const bar = $('busy');
+  if (t.progress && t.progress.total > 0) {
+    const pct = Math.min(100, Math.round((t.progress.done / t.progress.total) * 100));
+    bar.classList.add('det');
+    bar.firstElementChild.style.width = pct + '%';
+    $('pct').textContent = pct + '%';
+  } else {
+    bar.classList.remove('det');
+    bar.firstElementChild.style.width = '';
+    $('pct').textContent = '';
+  }
+  for (const id of ['btn-open', 'btn-folder', 'btn-clean']) $(id).disabled = busy;
   $('btn-speak').disabled = busy;
   $('btn-translate').disabled = busy;
   $('btn-stop').disabled = !(busy || active);
@@ -185,6 +198,10 @@ function draw(t) {
     S.voicesRev = t.voices_rev;
     refreshVoices();
   }
+  if (t.imported_rev !== S.importedRev) {
+    S.importedRev = t.imported_rev;
+    call('get_imported').then((d) => { $('src').value = d.text || ''; updateCount(); $('src').scrollTop = 0; });
+  }
   if (t.english_rev !== S.englishRev) {
     S.englishRev = t.english_rev;
     call('get_english').then((e) => { $('en').value = e.text || ''; });
@@ -199,7 +216,7 @@ async function poll(now) {
     console.error(err);
   }
   const t = S.tick || {};
-  const fast = t.state === 'translating' || t.state === 'synthesizing' || t.playing;
+  const fast = t.state === 'translating' || t.state === 'synthesizing' || t.state === 'importing' || t.playing;
   const delay = document.hidden ? 2000 : (fast ? 150 : 600);
   S.pollTimer = setTimeout(poll, delay);
 }
@@ -227,27 +244,69 @@ function copyEnglish() {
   toast(ok ? 'Copied the English text.' : 'Could not copy. Select the text and press Ctrl+C.');
 }
 
-function loadDropped(file) {
-  if (!file) return;
-  if (file.size > 2000000) { localMsg('That file is larger than 2 MB.', true); return; }
-  const reader = new FileReader();
-  reader.onload = () => {
-    $('src').value = String(reader.result || '').replace(/\r\n?/g, '\n');
-    updateCount();
-    toast('Loaded ' + file.name);
-  };
-  reader.onerror = () => localMsg('Could not read that file.', true);
-  reader.readAsText(file);
+async function startImport(promise) {
+  const r = await promise;
+  if (!r.ok && !r.cancelled) localMsg(r.error || 'Could not open that.', true);
+  poll(true);
+}
+
+async function saveText(text, name) {
+  const r = await call('save_text', text, name);
+  if (r.ok) toast('Saved ' + r.name);
+  else if (!r.cancelled) localMsg(r.error || 'Could not save.', true);
+}
+
+async function cleanUp() {
+  const r = await call('clean_text', $('src').value);
+  if (!r.ok) { localMsg(r.error || 'Could not clean up the text.', true); return; }
+  $('src').value = r.text;
+  updateCount();
+  toast('Tidied the text.');
+}
+
+/* Settings dialog: what this PC can read scans with. */
+async function loadOcrStatus() {
+  const r = await call('ocr_status');
+  const eng = $('set-ocr-engine');
+  const lang = $('set-ocr-lang');
+  if (!r.ok) { $('ocr-note').textContent = r.error || 'Could not check.'; return; }
+  eng.innerHTML = '';
+  for (const e of r.engines) {
+    const o = document.createElement('option');
+    o.value = e.code;
+    const have = e.code === 'windows' ? r.windows.length > 0 : (e.code === 'tesseract' ? r.tesseract.length > 0 : true);
+    o.textContent = e.name + (have ? '' : ' (not found)');
+    eng.appendChild(o);
+  }
+  eng.value = S.settings.ocr_engine;
+  const list = S.settings.ocr_engine === 'tesseract' ? r.tesseract
+    : (S.settings.ocr_engine === 'windows' ? r.windows : (r.windows.length ? r.windows : r.tesseract));
+  lang.innerHTML = '';
+  const auto = document.createElement('option');
+  auto.value = 'auto';
+  auto.textContent = 'Automatic';
+  lang.appendChild(auto);
+  for (const l of list) {
+    const o = document.createElement('option');
+    o.value = l.code;
+    o.textContent = l.name === l.code ? l.code : l.name + ' (' + l.code + ')';
+    lang.appendChild(o);
+  }
+  lang.value = [...lang.options].some((o) => o.value === S.settings.ocr_lang) ? S.settings.ocr_lang : 'auto';
+  const parts = [];
+  parts.push(r.windows.length ? 'Windows OCR: ' + r.windows.length + ' language' + (r.windows.length > 1 ? 's' : '') + ' installed.' : 'Windows OCR: no language installed.');
+  parts.push(r.tesseract_path ? 'Tesseract found.' : 'Tesseract: not installed (optional).');
+  $('ocr-note').textContent = parts.join(' ');
 }
 
 function wire() {
   $('src').addEventListener('input', updateCount);
   $('btn-clear').addEventListener('click', () => { $('src').value = ''; updateCount(); $('src').focus(); });
-  $('btn-open').addEventListener('click', async () => {
-    const r = await call('open_text_file');
-    if (r.ok) { $('src').value = r.text; updateCount(); toast('Loaded ' + r.name); }
-    else if (!r.cancelled) localMsg(r.error || 'Could not open that file.', true);
-  });
+  $('btn-open').addEventListener('click', () => startImport(call('open_files')));
+  $('btn-folder').addEventListener('click', () => startImport(call('open_folder')));
+  $('btn-clean').addEventListener('click', cleanUp);
+  $('btn-save-src').addEventListener('click', () => saveText($('src').value, 'Original text'));
+  $('btn-save-en').addEventListener('click', () => saveText($('en').value, 'English text'));
   $('btn-copy').addEventListener('click', copyEnglish);
 
   $('btn-speak').addEventListener('click', () => request('speak'));
@@ -297,8 +356,20 @@ function wire() {
     setTheme(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
   });
   $('set-theme').addEventListener('change', () => setTheme($('set-theme').value));
-  $('btn-settings').addEventListener('click', () => $('dlg').showModal());
+  $('btn-settings').addEventListener('click', () => { $('dlg').showModal(); loadOcrStatus(); });
+  $('set-ocr-engine').addEventListener('change', async () => {
+    await save('ocr_engine', $('set-ocr-engine').value);
+    await save('ocr_lang', 'auto');
+    loadOcrStatus();
+  });
+  $('set-ocr-lang').addEventListener('change', () => save('ocr_lang', $('set-ocr-lang').value));
+  for (const [id, key] of [['set-ocr-force', 'ocr_force'], ['set-clean-import', 'clean_import'],
+      ['set-clean-hyphens', 'clean_hyphens'], ['set-clean-lines', 'clean_lines'],
+      ['set-clean-numbers', 'clean_numbers'], ['set-clean-headers', 'clean_headers']]) {
+    $(id).addEventListener('change', () => save(key, $(id).checked));
+  }
   $('set-close').addEventListener('click', () => $('dlg').close());
+  $('set-translator').addEventListener('change', () => save('translator', $('set-translator').value));
   $('set-proxy').addEventListener('change', () => save('proxy', $('set-proxy').value.trim()));
   $('set-fallback').addEventListener('change', () => save('fallback_offline', $('set-fallback').checked));
   $('set-voices').addEventListener('click', async () => { await call('refresh_voices'); poll(true); toast('Updating the voice list...'); });
@@ -313,12 +384,12 @@ function wire() {
   window.addEventListener('dragover', (e) => e.preventDefault());
   card.addEventListener('dragenter', (e) => { e.preventDefault(); depth++; card.classList.add('dragging'); });
   card.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; card.classList.remove('dragging'); } });
+  /* The dropped files themselves are handled on the Python side (the page
+     is not given file paths); this only clears the highlight. */
   window.addEventListener('drop', (e) => {
     e.preventDefault();
     depth = 0;
     card.classList.remove('dragging');
-    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f) loadDropped(f);
   });
 
   /* keyboard */
@@ -347,6 +418,14 @@ async function start() {
     lang.appendChild(o);
   }
   lang.value = boot.settings.source_lang;
+  const svc = $('set-translator');
+  for (const s of boot.services) {
+    const o = document.createElement('option');
+    o.value = s.code;
+    o.textContent = s.name;
+    svc.appendChild(o);
+  }
+  svc.value = boot.settings.translator;
   $('chk-translate').checked = boot.settings.translate;
   $('speed').min = boot.speed_min;
   $('speed').max = boot.speed_max;
@@ -356,6 +435,12 @@ async function start() {
   $('volume-val').textContent = Math.round(boot.settings.volume * 100) + '%';
   $('set-proxy').value = boot.settings.proxy;
   $('set-fallback').checked = boot.settings.fallback_offline;
+  $('set-ocr-force').checked = boot.settings.ocr_force;
+  $('set-clean-import').checked = boot.settings.clean_import;
+  $('set-clean-hyphens').checked = boot.settings.clean_hyphens;
+  $('set-clean-lines').checked = boot.settings.clean_lines;
+  $('set-clean-numbers').checked = boot.settings.clean_numbers;
+  $('set-clean-headers').checked = boot.settings.clean_headers;
   $('about').textContent = 'English Reader ' + boot.version;
   applyTheme(boot.settings.theme);
   updateCount();

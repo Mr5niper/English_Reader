@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 
 :: ==========================================================================
-::  English Reader 1.0.0.0 EXE Builder
+::  English Reader 1.1.0.0 EXE Builder
 ::  Strictly requires Python 3.13.12
 ::  Works even when Python is NOT on PATH (uses the "py" launcher).
 ::
@@ -177,6 +177,10 @@ echo.
 ::                   window opens blank.
 ::    --collect-all  just_playback and miniaudio ship the audio backend. If
 ::                   it is missing the app runs but nothing plays.
+::    --collect-all  pypdfium2 and pypdfium2_raw: PDFium itself (a DLL) that
+::                   opens PDFs and draws pages for OCR.
+::    --hidden-import winocr  loaded on demand for Windows OCR. The winrt
+::                   packages it uses carry their own PyInstaller hook.
 ::    --collect-submodules  webview: every back end pywebview can pick.
 ::                   edge_tts, deep_translator and aiohttp: loaded through
 ::                   imports PyInstaller cannot always see (aiohttp has
@@ -198,6 +202,9 @@ python -m PyInstaller --onefile --windowed --clean --noconfirm --noupx ^
  --version-file "%VERSION_FILE%" ^
  --collect-all just_playback ^
  --collect-all miniaudio ^
+ --collect-all pypdfium2 ^
+ --collect-all pypdfium2_raw ^
+ --hidden-import winocr ^
  --collect-submodules webview ^
  --collect-submodules edge_tts ^
  --collect-submodules deep_translator ^

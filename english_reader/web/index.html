@@ -42,14 +42,17 @@ try {
         <label class="chk"><input type="checkbox" id="chk-translate"> Translate to English</label>
       </div>
       <textarea id="src" spellcheck="false"
-        placeholder="Paste or type text in any language, or drop a text file here."></textarea>
+        placeholder="Paste or type text in any language, or drop a file here: text, PDF, scanned pages, pictures, Word or e-book."></textarea>
       <div class="pane-foot">
-        <button class="btn small" id="btn-open" type="button">Open file...</button>
+        <button class="btn small" id="btn-open" type="button" title="Text, PDF, pictures, Word, e-book or web page">Open files...</button>
+        <button class="btn small" id="btn-folder" type="button" title="Read every page picture or file in a folder, in name order">Open folder...</button>
+        <button class="btn small" id="btn-clean" type="button" title="Remove page numbers and running headers, join split words and wrapped lines">Clean up</button>
+        <button class="btn small" id="btn-save-src" type="button">Save text...</button>
         <button class="btn small" id="btn-clear" type="button">Clear</button>
         <div class="spacer"></div>
         <button class="btn small" id="btn-translate" type="button" title="Translate without reading it aloud">Translate only</button>
       </div>
-      <div class="drop" id="drop">Drop a text file to load it</div>
+      <div class="drop" id="drop">Drop files or a folder to read them</div>
     </div>
 
     <div class="card pane" id="en-card">
@@ -57,6 +60,7 @@ try {
         <h2>English</h2>
         <div class="spacer"></div>
         <button class="btn small" id="btn-copy" type="button">Copy</button>
+        <button class="btn small" id="btn-save-en" type="button">Save text...</button>
       </div>
       <textarea id="en" readonly spellcheck="false"
         placeholder="The English text appears here."></textarea>
@@ -89,6 +93,7 @@ try {
     </div>
     <div class="msgline">
       <div class="busybar" id="busy"><i></i></div>
+      <span class="num" id="pct"></span>
       <div class="msg" id="msg" role="status">Ready.</div>
       <div class="hint">Speed applies the next time you press Speak.</div>
     </div>
@@ -106,10 +111,39 @@ try {
     </select>
   </div>
   <div class="field">
+    <label for="set-translator">Translation service</label>
+    <select id="set-translator" class="ctl"></select>
+    <div class="lbl-note">Automatic tries Microsoft, then Google, and uses whichever works on this network.</div>
+  </div>
+  <div class="field">
     <label for="set-proxy">Proxy (only if your network needs one)</label>
     <input type="text" id="set-proxy" class="ctl wide" placeholder="http://proxy.example.com:8080" spellcheck="false">
     <div class="lbl-note">Used for translation and for the online voices.</div>
   </div>
+  <h4>Scans and PDFs</h4>
+  <div class="field">
+    <label for="set-ocr-engine">Text reader for scanned pages</label>
+    <select id="set-ocr-engine" class="ctl"></select>
+    <div class="lbl-note" id="ocr-note">Checking this PC...</div>
+  </div>
+  <div class="field">
+    <label for="set-ocr-lang">Language of the scans</label>
+    <select id="set-ocr-lang" class="ctl"></select>
+  </div>
+  <div class="field">
+    <label class="chk"><input type="checkbox" id="set-ocr-force"> Read PDF pages with OCR even when they already contain text</label>
+  </div>
+  <div class="field">
+    <label class="chk"><input type="checkbox" id="set-clean-import"> Tidy text from PDFs and pictures automatically</label>
+    <div class="subchecks">
+      <label class="chk"><input type="checkbox" id="set-clean-hyphens"> Join words split across lines</label>
+      <label class="chk"><input type="checkbox" id="set-clean-lines"> Join wrapped lines into paragraphs</label>
+      <label class="chk"><input type="checkbox" id="set-clean-numbers"> Remove page numbers</label>
+      <label class="chk"><input type="checkbox" id="set-clean-headers"> Remove repeated headers and footers</label>
+    </div>
+    <div class="lbl-note">The same options apply to the Clean up button.</div>
+  </div>
+  <h4>Voices and data</h4>
   <div class="field">
     <label class="chk"><input type="checkbox" id="set-fallback"> If an online voice cannot be reached, use a Windows voice instead</label>
   </div>

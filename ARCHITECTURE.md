@@ -13,7 +13,10 @@ Python owns all state, and the page polls a small snapshot.
 | `run.py` | Entry point. |
 | `english_reader/host.py` | Creates the window, starts pywebview. |
 | `english_reader/api.py` | The object pywebview exposes to JavaScript. All state, and the worker thread. |
-| `english_reader/translate.py` | Splits text and calls Google Translate. |
+| `english_reader/importer.py` | Turns files into pages of text: text, PDF (text layer or OCR per page), pictures, Word, e-book, HTML. Natural name order for folders and multiple files. |
+| `english_reader/ocr.py` | The OCR engines: Windows OCR (winocr) and, if installed, the Tesseract program run as a separate process. Picks one and returns a `Recognizer`. |
+| `english_reader/cleanup.py` | Tidies page text: running headers and footers, page numbers, split words, wrapped lines. |
+| `english_reader/translate.py` | Splits text and translates it through Microsoft, Google, or Google's web page, falling back between them. |
 | `english_reader/voices.py` | The voice list: online (edge-tts) and Windows (SAPI through PowerShell). |
 | `english_reader/synth.py` | Turns English text into an MP3 (online voice) or WAV (Windows voice). |
 | `english_reader/player.py` | Playback on just_playback (miniaudio). |
@@ -25,10 +28,11 @@ Python owns all state, and the page polls a small snapshot.
 
 Application state lives on the Python side. The page sends requests and
 polls `get_tick()`, a small snapshot: the state (`idle`, `translating`,
-`synthesizing`), the status message, whether audio is playing or paused, the
-position and duration, and two revision numbers. The English text and the
-voice list are bigger, so the page fetches them (`get_english()`,
-`get_voices()`) only when their revision number changes.
+`synthesizing`, `importing`), the status message, the import progress, whether
+audio is playing or paused, the position and duration, and three revision
+numbers. The English text, the imported text and the voice list are bigger,
+so the page fetches them (`get_english()`, `get_imported()`, `get_voices()`)
+only when their revision number changes.
 
 The poll runs every 150 ms while working or playing, 600 ms otherwise, and
 2 s when the window is hidden. Playback runs inside the audio engine and is
@@ -53,17 +57,57 @@ source language) and the last audio file (keyed by English text, voice and
 speed). Changing only the voice reuses the translation; speaking the same
 thing again replays the file.
 
-## Translation requests
+## Importing files
 
-Google Translate takes at most 5000 characters per request and limits how
-fast requests arrive. `translate.py` cuts the text into pieces of at most
-4500 characters (`split_for_translation`), keeping line breaks. Pieces are sent
-at least `MIN_GAP_S` apart. When Google answers "too many requests", the piece
-is tried again after each wait in `RETRY_WAITS_S`; while waiting, a
-`progress` callback puts a message on the status line, and the wait is
-broken into short steps so **Stop** or a newer request ends it at once. When
-the retries run out, the person gets `RATE_LIMIT_MESSAGE`, which says what
-happened instead of blaming the connection.
+`open_files()`, `open_folder()` and `import_paths()` (called with the paths
+of dropped files, by the drop handler in `host.py`) queue an `import` job on
+the same worker and generation counter as speaking, so Stop cancels an import
+and a stale import can never replace the text. `importer.import_files()` reads
+the files in order and reports `(done, total, label)` per page; it checks the
+cancel flag before every page.
+
+A PDF page is read from its text layer (pypdfium2) if it has at least 25
+letters or digits, and otherwise drawn at 300 dpi and sent to the OCR engine.
+The engine is created the first time a page needs it, so text-only imports
+never touch OCR. Pictures and multi-page TIFFs are always OCRed. The result
+is a list of pages, not one string, because `cleanup.clean_pages()` finds a
+running header or page number by seeing the same line near the edge of many
+pages. Text from PDFs and pictures is cleaned automatically (a setting);
+plain text, Word, e-book and HTML imports are left as they are.
+
+Dropped files arrive on the Python side: pywebview adds
+`pywebviewFullPath` to each file of a DOM drop event, which a page cannot see.
+The page only clears its highlight.
+
+## Translation
+
+`translate.py` has three services, each a small class with a `limit` (the
+largest request it takes) and a `translate()` that raises `ProviderError`:
+
+* **Microsoft**: the translator built into Microsoft Edge. It gets a short-lived
+  sign-in token from `edge.microsoft.com` (kept for 8 minutes, refreshed once
+  on a 401) and posts the text to `api-edge.cognitive.microsofttranslator.com`.
+* **Google**: the JSON endpoint on `translate.googleapis.com` (`client=gtx`).
+* **Google (web page)**: `deep-translator`, which reads translate.google.com.
+
+A `ProviderError` has a kind: `blocked` (HTTP 403, 429 or 503, or
+deep-translator's `TooManyRequests`), `network` (could not connect, timed
+out, proxy or certificate error) or `other`.
+
+Text is first cut into pieces of up to 8000 characters (`split_for_translation`,
+which keeps line breaks), and each service cuts a piece up again to its own
+limit. Requests to a service are at least `MIN_GAP_S` apart. For each piece,
+`_translate_piece` tries the services in order, moving to the next the moment
+one fails. The order is Microsoft, Google, Google (web page) in Automatic mode
+with the service that last worked moved to the front, or just the chosen
+service's group when Settings forces one. Only when every service has failed,
+and at least one said `blocked`, does it wait (`RETRY_WAITS_S`) and go round
+again; if they all just could not connect, waiting would not help and it stops
+at once. While waiting, a `progress` callback puts a message on the status
+line, and the wait is broken into short steps so **Stop** or a newer request
+ends it at once. When nothing works, `failure_message()` says whether the
+services were refusing the network or could not be reached, and lists each
+service's own reason.
 
 ## Voices and synthesis
 
@@ -122,4 +166,14 @@ exactly Python 3.13.12, a fresh `.venv` every run, pinned requirements, and
 PyInstaller on the command line with no `.spec` file. `english_reader\web` is
 bundled as data, and the modules loaded through imports PyInstaller cannot
 always follow (`webview`, `edge_tts`, `deep_translator`, `aiohttp`) are
-collected explicitly.
+collected explicitly, as are `pypdfium2` and `pypdfium2_raw` (PDFium's DLL)
+and `winocr`. The `winrt` packages Windows OCR uses ship their own PyInstaller
+hook.
+
+## Licenses of what is used
+
+English Reader is MIT. The libraries it bundles are compatible with that:
+pypdfium2 (BSD-3-Clause / Apache-2.0, bundles PDFium), Pillow (MIT-CMU),
+winocr and the winrt packages (MIT). Tesseract (Apache-2.0) is only run if
+the person has installed it, as a separate program. PyMuPDF (AGPL) and
+Ghostscript (AGPL) are deliberately not used.
