@@ -2,7 +2,7 @@
 setlocal enabledelayedexpansion
 
 :: ==========================================================================
-::  English Reader 1.1.0.0 EXE Builder
+::  Pyspeak-easy 1.1.0.0 EXE Builder
 ::  Strictly requires Python 3.13.12
 ::  Works even when Python is NOT on PATH (uses the "py" launcher).
 ::
@@ -25,7 +25,7 @@ setlocal enabledelayedexpansion
 :: ---- EDIT THESE IF YOU RENAME FILES --------------------------------------
 set "SCRIPT_NAME=run.py"
 set "PACKAGE_DIR=english_reader"
-set "EXE_NAME=English Reader"
+set "EXE_NAME=Pyspeak-easy"
 set "ICON=icon.ico"
 set "VERSION_FILE=version_info.txt"
 :: --------------------------------------------------------------------------

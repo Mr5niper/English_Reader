@@ -172,7 +172,7 @@ hook.
 
 ## Licenses of what is used
 
-English Reader is MIT. The libraries it bundles are compatible with that:
+Pyspeak-easy is MIT. The libraries it bundles are compatible with that:
 pypdfium2 (BSD-3-Clause / Apache-2.0, bundles PDFium), Pillow (MIT-CMU),
 winocr and the winrt packages (MIT). Tesseract (Apache-2.0) is only run if
 the person has installed it, as a separate program. PyMuPDF (AGPL) and

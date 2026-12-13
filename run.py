@@ -1,4 +1,4 @@
-"""Entry point for English Reader."""
+"""Entry point for Pyspeak-easy."""
 import sys
 
 from english_reader.host import run

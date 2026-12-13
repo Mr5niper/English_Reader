@@ -1,1 +1,1 @@
-"""English Reader: translate any text into English and read it aloud."""
+"""Pyspeak-easy: translate any text into English and read it aloud."""

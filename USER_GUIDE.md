@@ -1,6 +1,6 @@
-# English Reader: User Guide
+# Pyspeak-easy: User Guide
 
-English Reader turns text in another language into English and reads it to
+Pyspeak-easy turns text in another language into English and reads it to
 you. This guide goes through the window and the common jobs.
 
 ## The window
@@ -128,7 +128,7 @@ Changes are saved straight away.
 
 ## If translation says the services are refusing requests
 
-English Reader uses free translation services from Microsoft and Google. In
+Pyspeak-easy uses free translation services from Microsoft and Google. In
 **Automatic** mode (the default) it tries Microsoft first, then Google, and
 uses whichever works on your network. If every one of them refuses, the
 status line says so, and ends with each service's own reason. This can happen
