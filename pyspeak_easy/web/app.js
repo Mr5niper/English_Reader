@@ -1,4 +1,4 @@
-/* English Reader front end.
+/* Pyspeak-easy front end.
    The Python side owns all state. This page sends requests, polls a small
    snapshot (get_tick) and draws it. The English text and the voice list are
    fetched only when their revision number changes. */
@@ -441,7 +441,7 @@ async function start() {
   $('set-clean-lines').checked = boot.settings.clean_lines;
   $('set-clean-numbers').checked = boot.settings.clean_numbers;
   $('set-clean-headers').checked = boot.settings.clean_headers;
-  $('about').textContent = 'English Reader ' + boot.version;
+  $('about').textContent = 'Pyspeak-easy ' + boot.version;
   applyTheme(boot.settings.theme);
   updateCount();
 

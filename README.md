@@ -1,7 +1,7 @@
-# English Reader
+# Pyspeak-easy
 
 Paste text in almost any language, or open a PDF, a scanned book or a set of
-page pictures, and English Reader reads it, translates it into English and
+page pictures, and Pyspeak-easy reads it, translates it into English and
 reads it aloud. The window is drawn with WebView2, which already ships with
 Windows, so the whole program is one executable.
 
@@ -117,14 +117,14 @@ click `BUILD_EXE.bat`. It:
 2. makes a fresh `.venv` (deleting any old one),
 3. installs the pinned `requirements.txt` and prints what was installed,
 4. runs PyInstaller with command-line flags only (no `.spec` file), and
-5. leaves `dist\English Reader.exe`.
+5. leaves `dist\Pyspeak-easy.exe`.
 
 The exe is a single file with no console window.
 
 Files the build needs, all in the same folder as `BUILD_EXE.bat`: `run.py`,
-`english_reader\`, `icon.ico`, `version_info.txt`, `requirements.txt`.
+`pyspeak_easy\`, `icon.ico`, `version_info.txt`, `requirements.txt`.
 
-To change the version, edit `APP_VERSION` in `english_reader\config.py` and
+To change the version, edit `APP_VERSION` in `pyspeak_easy\config.py` and
 the version numbers in `version_info.txt` (`filevers`, `prodvers`,
 `FileVersion` and `ProductVersion`).
 

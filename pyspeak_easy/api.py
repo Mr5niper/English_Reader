@@ -416,7 +416,7 @@ class Api:
             log.warning("ocr status failed", exc_info=True)
             return {"ok": False, "error": str(exc)}
 
-    def save_text(self, text="", suggested="English Reader text") -> dict:
+    def save_text(self, text="", suggested="Pyspeak-easy text") -> dict:
         """Save text from either pane as a UTF-8 .txt file."""
         text = str(text or "")
         if not text.strip():
@@ -427,7 +427,7 @@ class Api:
         import re
         import webview
         base = re.sub(r"[^\w .-]", "", str(suggested))[:80].strip() \
-            or "English Reader text"
+            or "Pyspeak-easy text"
         try:
             picked = win.create_file_dialog(
                 webview.FileDialog.SAVE, save_filename=base + ".txt",
@@ -459,7 +459,7 @@ class Api:
         label = "MP3 audio (*.mp3)" if ext == ".mp3" else "WAV audio (*.wav)"
         try:
             picked = win.create_file_dialog(
-                webview.FileDialog.SAVE, save_filename="English Reader" + ext,
+                webview.FileDialog.SAVE, save_filename="Pyspeak-easy" + ext,
                 file_types=(label,))
         except Exception as exc:
             return {"ok": False, "error": f"Could not open the dialog: {exc}"}

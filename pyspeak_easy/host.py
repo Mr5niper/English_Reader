@@ -13,7 +13,7 @@ from .logs import get as _get_logger
 
 log = _get_logger("host")
 
-WEB_DIR = "english_reader/web"
+WEB_DIR = "pyspeak_easy/web"
 
 
 def _index_path() -> str:
