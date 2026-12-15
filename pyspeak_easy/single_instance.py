@@ -117,8 +117,7 @@ def raise_running_window() -> bool:
 def should_continue() -> bool:
     """True when this copy should go on. False when another copy is running
     (its window has been raised) or could not be reached. A copy that is
-    still starting has its window within a second or two, so it is waited
-    for."""
+    still starting is waited for."""
     deadline = time.monotonic() + WAIT_OTHER_S
     while not claim():
         if raise_running_window():
