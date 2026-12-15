@@ -1,4 +1,4 @@
-# Pinned build/runtime dependencies for Pyspeak-easy 1.1.0.0.
+# Pinned build/runtime dependencies
 #
 # Every version is pinned with == so that what gets tested here is exactly
 # what everyone else builds. BUILD_EXE.bat wipes and recreates .venv on every
